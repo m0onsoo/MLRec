@@ -3,6 +3,7 @@ export interface Movie {
     title: string;
     genres: string;
     tmdbId?: string;
+    affinity?: number;
 }
 
 export interface RecommendationRequest {

@@ -2,39 +2,49 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #141414;
-  --foreground: #ffffff;
-  --netflix-red: #E50914;
-}
-
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
-  overflow-x: hidden;
-}
-
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
-}
-
-/* Custom Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-}
-
-::-webkit-scrollbar-track {
-  background: #141414;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #333;
-  border-radius: 4px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #555;
-}
+:root { --bg:#191b1e; --surface:#262a2f; --border:#3b4148; --text:#f1f3f4; --muted:#a8afb7; --red:#d2222a; --gold:#d7b56d; --poster:#343940; }
+* { box-sizing:border-box; }
+body { margin:0; color:var(--text); background:var(--bg); font-family:Arial, Helvetica, sans-serif; }
+button, input { font:inherit; }
+button { cursor:pointer; }
+.mlrec-app { min-height:100vh; background:var(--bg); }
+.mlrec-header { height:68px; display:flex; align-items:center; border-bottom:1px solid var(--border); }
+.mlrec-brand { width:min(1320px, calc(100% - 64px)); margin:auto; display:flex; align-items:center; gap:9px; color:var(--red); font-size:19px; font-weight:700; }
+.mlrec-shell { width:min(1320px, calc(100% - 64px)); margin:auto; padding:58px 0 80px; overflow:hidden; }
+.search-section { border-bottom:1px solid var(--border); padding-bottom:42px; }
+.search-section h1, .section-heading h2 { margin:0 0 13px; font-family:Georgia, 'Times New Roman', serif; font-size:27px; font-weight:400; line-height:1; }
+.movie-search { position:relative; max-width:920px; height:62px; display:flex; align-items:center; gap:13px; padding:0 17px; color:var(--red); background:var(--surface); border:2px solid var(--red); border-radius:5px; }
+.movie-search input { min-width:0; flex:1; color:var(--text); outline:0; border:0; background:transparent; font-size:16px; }
+.movie-search input::placeholder { color:var(--muted); }
+.movie-search>span { color:var(--muted); font-size:11px; }
+.movie-search-results { position:absolute; top:calc(100% + 2px); left:0; z-index:10; width:100%; overflow:hidden; border:1px solid var(--border); background:var(--surface); box-shadow:7px 7px 0 rgba(0,0,0,.3); }
+.movie-search-results p { margin:0; padding:14px 17px; color:var(--muted); font-size:13px; }
+.movie-search-results button { width:100%; display:flex; align-items:center; justify-content:space-between; gap:24px; padding:13px 17px; color:var(--text); border:0; border-bottom:1px solid var(--border); background:transparent; text-align:left; font-size:14px; }
+.movie-search-results button:hover { background:#30353b; }
+.movie-search-results button span:last-child { color:var(--muted); font-size:12px; }
+.selected-carousel { max-width:920px; display:flex; gap:8px; overflow-x:auto; padding:18px 0 4px; scrollbar-width:thin; scrollbar-color:var(--red) transparent; }
+.selected-movie { position:relative; width:126px; flex:0 0 126px; margin:0; color:var(--text); font-size:12px; }
+.selected-movie p { margin:7px 8px 0; line-height:1.25; }
+.selected-poster { position:relative; width:124px; height:164px; overflow:hidden; border-radius:4px; background:var(--poster); }
+.selected-poster-image, .selected-poster-fallback { display:block; width:100%; height:100%; object-fit:cover; background:var(--poster); }
+.selected-poster button { position:absolute; top:5px; right:5px; display:grid; width:25px; height:25px; place-items:center; padding:0; color:var(--text); border:0; border-radius:50%; background:rgba(16,18,20,.82); }
+.recommend-button { min-width:190px; height:44px; margin-top:24px; padding:0 18px; color:#241d10; border:0; border-radius:4px; background:var(--gold); font-size:14px; font-weight:700; }
+.recommend-button:disabled { cursor:not-allowed; opacity:.45; }
+.app-error, .empty-results { margin:18px 0 0; color:#f29a9f; font-size:14px; }
+.recommendation-section { padding-top:29px; }
+.section-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; }
+.section-heading h2 { margin-bottom:0; }
+.section-heading span { color:var(--muted); font-size:12px; }
+.scroll-hint { display:flex; align-items:center; margin:14px 0 0; color:var(--muted); font-size:12px; }
+.recommendation-carousel { display:flex; gap:18px; width:100%; overflow-x:auto; margin-top:20px; padding:0 0 18px; overscroll-behavior-x:contain; scroll-snap-type:x mandatory; scrollbar-width:thin; scrollbar-color:var(--red) transparent; }
+.recommendation-carousel::-webkit-scrollbar, .selected-carousel::-webkit-scrollbar { height:8px; }
+.recommendation-carousel::-webkit-scrollbar-thumb, .selected-carousel::-webkit-scrollbar-thumb { background:var(--red); }
+.recommendation-card { display:grid; grid-template-rows:295px 32px 18px 22px; row-gap:0; width:210px; flex:0 0 210px; scroll-snap-align:start; animation:card-in .3s both; }
+.recommendation-poster { width:210px; height:295px; overflow:hidden; border-radius:4px; background:var(--poster); }
+.recommendation-poster-image, .recommendation-poster-fallback { display:block; width:100%; height:100%; object-fit:cover; background:var(--poster); }
+.recommendation-card .recommendation-title { height:32px; margin:0; padding-top:8px; overflow:hidden; font-family:Georgia, 'Times New Roman', serif; font-size:18px; font-weight:400; line-height:1.2; text-overflow:ellipsis; white-space:nowrap; }
+.recommendation-card .recommendation-genres { height:18px; margin:0; overflow:hidden; color:var(--muted); font-size:12px; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
+.affinity { display:flex; align-items:center; justify-content:space-between; color:var(--red); font-size:12px; }.affinity strong { color:var(--muted); font-weight:400; }
+.recommendation-loading { padding:56px 0; color:var(--muted); font-size:14px; }
+@keyframes card-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+@media (max-width:700px) { .mlrec-brand,.mlrec-shell { width:calc(100% - 40px); }.mlrec-shell { padding-top:45px; }.movie-search { height:57px; }.movie-search-results button { align-items:flex-start; flex-direction:column; gap:3px; }.recommendation-card { grid-template-rows:226px 30px 18px 22px; width:160px; flex-basis:160px; }.recommendation-poster { width:160px; height:226px; }.recommendation-card .recommendation-title { height:30px; padding-top:8px; font-size:16px; }.recommendation-carousel { gap:13px; }.selected-movie { width:108px; flex-basis:108px; }.selected-poster { width:106px; height:140px; } }

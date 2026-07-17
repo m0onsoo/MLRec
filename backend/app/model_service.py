@@ -41,8 +41,11 @@ class ModelService:
         print(f"Lightweight model loaded successfully. Embeddings normalized. Shape: {self.item_embeddings.shape}")
 
     def recommend_for_new_user(self, selected_movie_ids: list[str], k=10):
+        return [result["id"] for result in self.recommend_with_affinity(selected_movie_ids, k)]
+
+    def recommend_with_affinity(self, selected_movie_ids: list[str], k=10):
         """
-        Generate recommendations using simple vector similarity.
+        Generate recommendations with cosine affinity to the aggregated user embedding.
         """
         if self.item_embeddings is None:
             raise RuntimeError("Model not loaded")
@@ -65,11 +68,12 @@ class ModelService:
         
         # We can just iterate to be safe or use fancy indexing
         selected_embs = self.item_embeddings[internal_ids]
-        user_emb = torch.mean(selected_embs, dim=0).unsqueeze(0) # [1, dim]
+        user_emb = torch.mean(selected_embs, dim=0)
+        normalized_user_emb = torch.nn.functional.normalize(user_emb, p=2, dim=0)
         
         # 3. Compute Scores
         # scores = user_emb @ item_embs.T
-        scores = torch.matmul(user_emb, self.item_embeddings.transpose(0, 1)).squeeze()
+        scores = torch.matmul(normalized_user_emb, self.item_embeddings.transpose(0, 1))
         
         # 4. Filter selected items
         scores[internal_ids] = -float('inf')
@@ -83,7 +87,10 @@ class ModelService:
         
         # 6. Map back to external
         results = []
-        for idx in topk_indices.tolist():
-            results.append(self.id_to_token[idx])
+        for score, idx in zip(topk_scores.tolist(), topk_indices.tolist()):
+            results.append({
+                "id": self.id_to_token[idx],
+                "affinity": round(float(score), 4),
+            })
             
         return results

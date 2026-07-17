@@ -51,6 +51,7 @@ class MovieResponse(BaseModel):
     title: str
     genres: str
     tmdbId: str | None = None
+    affinity: float | None = None
 
 @app.get("/")
 def read_root():
@@ -89,18 +90,19 @@ def recommend(request: RecommendationRequest):
         raise HTTPException(status_code=503, detail="Services not initialized")
     
     try:
-        recommended_ids = model_service.recommend_for_new_user(request.selected_movie_ids, k=request.k)
+        recommendations = model_service.recommend_with_affinity(request.selected_movie_ids, k=request.k)
         
         response = []
-        for mid in recommended_ids:
+        for recommendation in recommendations:
             # mid might be numpy int, convert to str
-            mid_str = str(mid)
+            mid_str = str(recommendation["id"])
             details = metadata_service.get_movie_details(mid_str)
             response.append(MovieResponse(
                 id=mid_str, 
                 title=details["title"], 
                 genres=details["genres"],
-                tmdbId=details.get("tmdbId")
+                tmdbId=details.get("tmdbId"),
+                affinity=recommendation["affinity"],
             ))
             
         return response
