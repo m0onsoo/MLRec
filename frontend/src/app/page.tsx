@@ -1,150 +1,143 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import MovieSelector from '@/components/MovieSelector';
+import { useEffect, useRef, useState } from 'react';
+import { Compass, Search, X } from 'lucide-react';
+import PosterImage from '@/components/PosterImage';
 import RecommendationList from '@/components/RecommendationList';
-import { getRecommendations } from '@/lib/api';
+import { getMovies, getRecommendations } from '@/lib/api';
 import { Movie } from '@/lib/types';
-import { Search, Bell, User } from 'lucide-react';
+
+const MAX_SELECTED_MOVIES = 10;
 
 export default function Home() {
-    const [selectedMovies, setSelectedMovies] = useState<Movie[]>([]);
-    const [recommendations, setRecommendations] = useState<Movie[]>([]);
-    const [isLoading, setIsLoading] = useState(false);
-    const [hasRecommended, setHasRecommended] = useState(false);
-    const [scrolled, setScrolled] = useState(false);
+  const [query, setQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<Movie[]>([]);
+  const [selectedMovies, setSelectedMovies] = useState<Movie[]>([]);
+  const [recommendations, setRecommendations] = useState<Movie[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [hasRequested, setHasRequested] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const searchRef = useRef<HTMLDivElement>(null);
 
-    // Handle scroll for sticky navbar
-    useEffect(() => {
-        const handleScroll = () => {
-            if (window.scrollY > 50) {
-                setScrolled(true);
-            } else {
-                setScrolled(false);
-            }
-        };
-        window.addEventListener('scroll', handleScroll);
-        return () => window.removeEventListener('scroll', handleScroll);
-    }, []);
+  useEffect(() => {
+    const trimmedQuery = query.trim();
+    if (!trimmedQuery) {
+      setSearchResults([]);
+      setIsSearching(false);
+      return;
+    }
 
-    const handleRecommend = async () => {
-        if (selectedMovies.length === 0) return;
+    const timer = window.setTimeout(async () => {
+      setIsSearching(true);
+      try {
+        const movies = await getMovies(trimmedQuery);
+        setSearchResults(movies.filter((movie) => !selectedMovies.some((selected) => selected.id === movie.id)));
+      } catch {
+        setError('Movie search is unavailable. Check that the backend is running.');
+      } finally {
+        setIsSearching(false);
+      }
+    }, 250);
 
-        setIsLoading(true);
-        setHasRecommended(true);
+    return () => window.clearTimeout(timer);
+  }, [query, selectedMovies]);
 
-        // Smooth scroll to results
-        setTimeout(() => {
-            window.scrollTo({ top: window.innerHeight * 0.7, behavior: 'smooth' });
-        }, 100);
-
-        try {
-            const selectedIds = selectedMovies.map(m => m.id);
-            const results = await getRecommendations(selectedIds);
-            setRecommendations(results);
-        } catch (error) {
-            console.error("Failed to get recommendations", error);
-            alert("Failed to fetch recommendations. Ensure backend is running.");
-            setHasRecommended(false);
-        } finally {
-            setIsLoading(false);
-        }
+  useEffect(() => {
+    const closeSearch = (event: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) setSearchResults([]);
     };
+    document.addEventListener('mousedown', closeSearch);
+    return () => document.removeEventListener('mousedown', closeSearch);
+  }, []);
 
-    return (
-        <main className="min-h-screen bg-[#141414] text-white font-sans selection:bg-[#E50914] selection:text-white">
+  const addMovie = (movie: Movie) => {
+    if (selectedMovies.length >= MAX_SELECTED_MOVIES) return;
+    setSelectedMovies((current) => [...current, movie]);
+    setQuery('');
+    setSearchResults([]);
+    setError(null);
+  };
 
-            {/* Sticky Navbar */}
-            <nav
-                className={`fixed top-0 w-full z-50 transition-all duration-300 px-4 md:px-12 py-4 flex items-center justify-between
-            ${scrolled ? 'bg-[#141414]' : 'bg-gradient-to-b from-black/80 to-transparent'}
-        `}
-            >
-                <div className="flex items-center gap-8">
-                    <h1 className="text-[#E50914] text-3xl font-bold tracking-tighter uppercase cursor-pointer">MovieRec</h1>
-                    <div className="hidden md:flex gap-4 text-sm font-medium text-[#e5e5e5]">
-                        <span className="hover:text-[#b3b3b3] transition cursor-pointer">Home</span>
-                        <span className="font-bold cursor-pointer">Start</span>
-                        <span className="hover:text-[#b3b3b3] transition cursor-pointer">My List</span>
-                    </div>
-                </div>
+  const removeMovie = (id: string) => {
+    setSelectedMovies((current) => current.filter((movie) => movie.id !== id));
+    setRecommendations([]);
+    setHasRequested(false);
+  };
 
-                <div className="flex items-center gap-5 text-white">
-                    <Search className="w-5 h-5 cursor-pointer" />
-                    <Bell className="w-5 h-5 cursor-pointer" />
-                    <div className="flex items-center gap-2 cursor-pointer">
-                        <div className="w-8 h-8 rounded bg-blue-600 flex items-center justify-center">
-                            <User size={18} />
-                        </div>
-                    </div>
-                </div>
-            </nav>
+  const requestRecommendations = async () => {
+    if (!selectedMovies.length) return;
 
-            {/* Hero Section */}
-            <section className="relative h-[80vh] w-full flex flex-col justify-center items-center text-center px-4">
+    setIsLoading(true);
+    setHasRequested(true);
+    setError(null);
+    try {
+      const movies = await getRecommendations(selectedMovies.map((movie) => movie.id), 10);
+      setRecommendations(movies);
+    } catch {
+      setRecommendations([]);
+      setError('Recommendations are unavailable. Check that the backend is running.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-                {/* Background Image */}
-                <div className="absolute inset-0 -z-10 bg-[url('https://assets.nflxext.com/ffe/siteui/vlv3/dace47b4-a5cb-4368-80fe-c26f3e77d540/web/KR-en-20231023-popsignuptwoweeks-perspective_alpha_website_large.jpg')] bg-cover bg-center opacity-60"></div>
-                {/* Fallback pattern if image fails or for better load */}
-                <div className="absolute inset-0 -z-10 bg-black/40"></div>
+  return (
+    <main className="mlrec-app">
+      <header className="mlrec-header">
+        <div className="mlrec-brand"><Compass size={20} /> MLRec</div>
+      </header>
 
-                {/* Vignette Overlay */}
-                <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#141414] via-transparent to-black/60"></div>
+      <div className="mlrec-shell">
+        <section className="search-section">
+          <h1>Search Movies</h1>
+          <div className="movie-search" ref={searchRef}>
+            <Search size={20} />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search a movie title"
+              aria-label="Search movies"
+            />
+            <span>{selectedMovies.length}/{MAX_SELECTED_MOVIES}</span>
+            {query && (
+              <div className="movie-search-results">
+                {isSearching && <p>Searching...</p>}
+                {!isSearching && searchResults.length === 0 && <p>No matching movies found.</p>}
+                {!isSearching && searchResults.map((movie) => (
+                  <button key={movie.id} onClick={() => addMovie(movie)}>
+                    <span>{movie.title}</span>
+                    <span>{movie.genres.split('|').slice(0, 2).join(' · ')}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
-                {/* Hero Content */}
-                <div className="relative z-10 w-full max-w-4xl space-y-6 animate-fadeIn">
-                    <h2 className="text-4xl md:text-6xl font-black drop-shadow-lg">
-                        Your Personal AI Curator.
-                    </h2>
-                    <p className="text-lg md:text-2xl font-medium drop-shadow-md">
-                        Select your favorites. Get discovered.
-                    </p>
+          {selectedMovies.length > 0 && (
+            <div className="selected-carousel" aria-label="Selected movies">
+              {selectedMovies.map((movie) => (
+                <article className="selected-movie" key={movie.id}>
+                  <div className="selected-poster">
+                    <PosterImage movie={movie} className="selected-poster-image" fallbackClassName="selected-poster-fallback" />
+                    <button onClick={() => removeMovie(movie.id)} aria-label={`Remove ${movie.title}`}><X size={14} /></button>
+                  </div>
+                  <p>{movie.title}</p>
+                </article>
+              ))}
+            </div>
+          )}
 
-                    {/* Input Component */}
-                    <div className="pt-4">
-                        <MovieSelector
-                            selectedMovies={selectedMovies}
-                            onSelectionChange={setSelectedMovies}
-                        />
+          <button className="recommend-button" onClick={requestRecommendations} disabled={!selectedMovies.length || isLoading}>
+            {isLoading ? 'Generating...' : 'Get Recommendations'}
+          </button>
+          {error && <p className="app-error" role="alert">{error}</p>}
+        </section>
 
-                        <div className="mt-8">
-                            <button
-                                onClick={handleRecommend}
-                                disabled={selectedMovies.length === 0 || isLoading}
-                                className={`
-                        px-8 py-4 bg-[#E50914] text-white rounded font-bold text-2xl flex items-center gap-2 mx-auto hover:bg-[#b2070f] transition-all
-                        ${selectedMovies.length === 0 ? 'opacity-50 cursor-not-allowed' : 'opacity-100 hover:scale-105 shadow-xl shadow-black/50'}
-                    `}
-                            >
-                                {isLoading ? 'Processing...' : 'Get Recommendations'}
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            {/* Results Section */}
-            <section className="relative z-20 min-h-[50vh] bg-[#141414]">
-                {hasRecommended && (
-                    <RecommendationList movies={recommendations} isLoading={isLoading} />
-                )}
-
-                {!hasRecommended && !isLoading && (
-                    <div className="h-40 flex items-center justify-center text-gray-500 text-sm">
-                        Select movies above to see results.
-                    </div>
-                )}
-            </section>
-
-            {/* Footer */}
-            <footer className="py-12 px-12 bg-[#141414] text-[#808080] text-sm">
-                <div className="max-w-4xl mx-auto grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div>FAQ</div>
-                    <div>Help Center</div>
-                    <div>Terms of Use</div>
-                    <div>Privacy</div>
-                </div>
-            </footer>
-        </main>
-    );
+        {isLoading && <RecommendationList movies={[]} isLoading />}
+        {!isLoading && hasRequested && recommendations.length > 0 && <RecommendationList movies={recommendations} isLoading={false} />}
+        {!isLoading && hasRequested && recommendations.length === 0 && !error && <p className="empty-results">No recommendations found for this selection.</p>}
+      </div>
+    </main>
+  );
 }
