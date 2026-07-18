@@ -4,6 +4,7 @@ from typing import List
 import os
 from .model_service import ModelService
 from .metadata_service import MetadataService
+from .tmdb_service import TmdbService
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="Movie Recommender API")
@@ -41,6 +42,8 @@ except Exception as e:
     model_service = None
     metadata_service = None
 
+tmdb_service = TmdbService()
+
 # Data Models
 class RecommendationRequest(BaseModel):
     selected_movie_ids: List[str]
@@ -52,6 +55,7 @@ class MovieResponse(BaseModel):
     genres: str
     tmdbId: str | None = None
     affinity: float | None = None
+    isSponsored: bool = False
 
 @app.get("/")
 def read_root():
@@ -90,7 +94,13 @@ def recommend(request: RecommendationRequest):
         raise HTTPException(status_code=503, detail="Services not initialized")
     
     try:
-        recommendations = model_service.recommend_with_affinity(request.selected_movie_ids, k=request.k)
+        # Reserve one result for a current TMDB title. The recommender itself only
+        # produces nine personalized results for the standard 10-card experience.
+        model_result_count = max(request.k - 1, 0)
+        recommendations = model_service.recommend_with_affinity(
+            request.selected_movie_ids,
+            k=model_result_count,
+        ) if model_result_count else []
         
         response = []
         for recommendation in recommendations:
@@ -104,7 +114,33 @@ def recommend(request: RecommendationRequest):
                 tmdbId=details.get("tmdbId"),
                 affinity=recommendation["affinity"],
             ))
-            
+
+        excluded_tmdb_ids = {
+            str(movie.tmdbId) for movie in response if movie.tmdbId
+        }
+        for selected_movie_id in request.selected_movie_ids:
+            selected_details = metadata_service.get_movie_details(str(selected_movie_id))
+            if selected_details.get("tmdbId"):
+                excluded_tmdb_ids.add(str(selected_details["tmdbId"]))
+
+        promotion = tmdb_service.get_latest_promotion(excluded_tmdb_ids)
+        if promotion:
+            response.insert(3, MovieResponse(**promotion, isSponsored=True))
+        elif request.k > model_result_count:
+            # Keep the existing ten-result contract when TMDB is unavailable.
+            fallback = model_service.recommend_with_affinity(request.selected_movie_ids, k=request.k)
+            response = []
+            for recommendation in fallback:
+                mid_str = str(recommendation["id"])
+                details = metadata_service.get_movie_details(mid_str)
+                response.append(MovieResponse(
+                    id=mid_str,
+                    title=details["title"],
+                    genres=details["genres"],
+                    tmdbId=details.get("tmdbId"),
+                    affinity=recommendation["affinity"],
+                ))
+
         return response
     except Exception as e:
         import traceback

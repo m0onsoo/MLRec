@@ -73,7 +73,8 @@ The easiest way to run the app is using Docker Compose.
     ```
 
 2.  **Configure Environment**:
-    Create a `.env.local` file in the `frontend` directory:
+    Create a `.env.local` file in the `frontend` directory. Docker Compose supplies
+    this key to both the frontend poster route and the backend promotion service:
     ```bash
     echo "TMDB_API_KEY=your_tmdb_api_key_here" > frontend/.env.local
     ```
@@ -95,7 +96,7 @@ source venv/bin/activate  # Windows: venv\Scripts\activate
 pip install -r ../requirements.txt
 
 # Run Server
-uvicorn app.main:app --reload
+./run_dev.sh
 ```
 
 #### Frontend
@@ -141,5 +142,3 @@ MLRec/
 ├── RecBole/                # (Optional) Training Framework
 └── docker-compose.yml      # Orchestration
 ```
-
-

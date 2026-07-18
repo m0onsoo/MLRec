@@ -45,6 +45,7 @@ button { cursor:pointer; }
 .recommendation-card .recommendation-title { height:32px; margin:0; padding-top:8px; overflow:hidden; font-family:Georgia, 'Times New Roman', serif; font-size:18px; font-weight:400; line-height:1.2; text-overflow:ellipsis; white-space:nowrap; }
 .recommendation-card .recommendation-genres { height:18px; margin:0; overflow:hidden; color:var(--muted); font-size:12px; line-height:1.35; text-overflow:ellipsis; white-space:nowrap; }
 .affinity { display:flex; align-items:center; justify-content:space-between; color:var(--red); font-size:12px; }.affinity strong { color:var(--muted); font-weight:400; }
+.affinity-sponsored { font-weight:700; letter-spacing:.08em; }
 .recommendation-loading { padding:56px 0; color:var(--muted); font-size:14px; }
 @keyframes card-in { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
 @media (max-width:700px) { .mlrec-brand,.mlrec-shell { width:calc(100% - 40px); }.mlrec-shell { padding-top:45px; }.movie-search { height:57px; }.movie-search-results button { align-items:flex-start; flex-direction:column; gap:3px; }.recommendation-card { grid-template-rows:226px 30px 18px 22px; width:160px; flex-basis:160px; }.recommendation-poster { width:160px; height:226px; }.recommendation-card .recommendation-title { height:30px; padding-top:8px; font-size:16px; }.recommendation-carousel { gap:13px; }.selected-movie { width:108px; flex-basis:108px; }.selected-poster { width:106px; height:140px; } }
