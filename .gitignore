@@ -4,3 +4,8 @@ verify_real_code.py
 venv-mlrec
 benchmark
 .DS_Store
+
+# Python bytecode and local reports
+__pycache__/
+*.py[cod]
+PROJECT_WEBPAGE_REPORT.md
