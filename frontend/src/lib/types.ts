@@ -4,6 +4,7 @@ export interface Movie {
     genres: string;
     tmdbId?: string;
     affinity?: number;
+    isSponsored?: boolean;
 }
 
 export interface RecommendationRequest {
